@@ -26,8 +26,13 @@ import {
   handleFirestoreError,
   OperationType,
 } from '../lib/firebase';
-import { DEMO_BOOKS, DEMO_PACKAGES, DEFAULT_SETTINGS } from '../data/seedData';
-import type { Book, BookPackage, CartItem, Lang, StoreSettings } from '../types';
+import {
+  DEMO_BOOKS,
+  DEMO_PACKAGES,
+  DEFAULT_SETTINGS,
+  DEFAULT_HERO_SLIDES,
+} from '../data/seedData';
+import type { Book, BookPackage, CartItem, HeroSlide, Lang, StoreSettings } from '../types';
 
 interface ToastState {
   message: string;
@@ -45,6 +50,7 @@ interface StoreContextValue {
   signOutUser: () => Promise<void>;
   books: Book[];
   packages: BookPackage[];
+  heroSlides: HeroSlide[];
   settings: StoreSettings;
   catalogLoading: boolean;
   usingDemoData: boolean;
@@ -89,6 +95,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const [books, setBooks] = useState<Book[]>(DEMO_BOOKS);
   const [packages, setPackages] = useState<BookPackage[]>(DEMO_PACKAGES);
+  const [heroSlides, setHeroSlides] = useState<HeroSlide[]>(DEFAULT_HERO_SLIDES);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_SETTINGS);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [usingDemoData, setUsingDemoData] = useState(true);
@@ -163,10 +170,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const refreshCatalog = useCallback(async () => {
     setCatalogLoading(true);
     try {
-      const [booksSnap, pkgsSnap, settingsSnap] = await Promise.all([
+      const [booksSnap, pkgsSnap, settingsSnap, slidesSnap] = await Promise.all([
         getDocs(query(collection(db, 'books'), limit(60))),
         getDocs(query(collection(db, 'packages'), limit(20))),
         getDoc(doc(db, 'settings', 'storefront')),
+        getDocs(query(collection(db, 'heroSlides'), limit(20))),
       ]);
 
       const fetchedBooks: Book[] = booksSnap.docs.map((d) => ({
@@ -177,6 +185,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ...(d.data() as Omit<BookPackage, 'id'>),
         id: d.id,
       }));
+      const fetchedSlides: HeroSlide[] = slidesSnap.docs
+        .map((d) => ({
+          ...(d.data() as Omit<HeroSlide, 'id'>),
+          id: d.id,
+        }))
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
       if (fetchedBooks.length > 0) {
         setBooks(fetchedBooks);
@@ -192,6 +206,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setPackages(DEMO_PACKAGES);
       }
 
+      if (fetchedSlides.length > 0) {
+        setHeroSlides(fetchedSlides);
+      } else {
+        setHeroSlides(DEFAULT_HERO_SLIDES);
+      }
+
       if (settingsSnap.exists()) {
         setSettings({
           ...DEFAULT_SETTINGS,
@@ -204,6 +224,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       console.warn('Using demo catalog fallback:', error);
       setBooks(DEMO_BOOKS);
       setPackages(DEMO_PACKAGES);
+      setHeroSlides(DEFAULT_HERO_SLIDES);
       setSettings(DEFAULT_SETTINGS);
       setUsingDemoData(true);
     } finally {
@@ -382,6 +403,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         signOutUser,
         books,
         packages,
+        heroSlides,
         settings,
         catalogLoading,
         usingDemoData,

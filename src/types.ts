@@ -167,3 +167,22 @@ export interface UserProfile {
   createdAt?: unknown;
   updatedAt?: unknown;
 }
+
+export interface HeroSlide {
+  id: string;
+  titleBn: string;
+  titleEn?: string;
+  subtitleBn?: string;
+  subtitleEn?: string;
+  imageUrl?: string;
+  ctaLabelBn?: string;
+  ctaLabelEn?: string;
+  ctaHref?: string;
+  secondaryLabelBn?: string;
+  secondaryLabelEn?: string;
+  secondaryHref?: string;
+  order: number;
+  active: boolean;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}

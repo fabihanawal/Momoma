@@ -1,4 +1,4 @@
-import type { Book, BookPackage, StoreSettings } from '../types';
+import type { Book, BookPackage, HeroSlide, StoreSettings } from '../types';
 
 export const ASSET_HERO = '/src/assets/images/hero_bookstore_banner_1798729859904.jpg';
 export const ASSET_COVER_SEERAH = '/src/assets/images/cover_seerah_emerald_1798729859431.jpg';
@@ -6,6 +6,63 @@ export const ASSET_COVER_LITERATURE = '/src/assets/images/cover_literature_warm_
 export const ASSET_COVER_SELFDEV = '/src/assets/images/cover_selfdev_minimal_1798729858687.jpg';
 export const ASSET_COVER_EBOOK = '/src/assets/images/cover_ebook_navy_1798729860644.jpg';
 export const ASSET_BUNDLE = '/src/assets/images/bundle_special_stack_1798729862662.jpg';
+
+export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
+  {
+    id: 'slide-welcome',
+    titleBn: 'বইয়ের জগতে নতুন ভুবন',
+    titleEn: 'A New Horizon in Reading',
+    subtitleBn:
+      'মমমা প্রকাশনী থেকে প্রকাশিত প্রামাণিক সিরাত, মননশীল সাহিত্য, আত্মউন্নয়ন ও বিশেষ বই প্যাকেজ এখন সরাসরি আপনার হাতের নাগালে।',
+    subtitleEn:
+      'Authentic Seerah, timeless Bengali literature, practical self-development, and curated bundles delivered nationwide from Badalgachhi, Naogaon.',
+    imageUrl: ASSET_HERO,
+    ctaLabelBn: 'বই সম্ভার দেখুন',
+    ctaLabelEn: 'Explore Books',
+    ctaHref: '#categories',
+    secondaryLabelBn: 'স্পেশাল প্যাকেজ',
+    secondaryLabelEn: 'Special Bundles',
+    secondaryHref: '#packages',
+    order: 0,
+    active: true,
+  },
+  {
+    id: 'slide-bundles',
+    titleBn: 'স্পেশাল প্যাকেজে বিশাল সাশ্রয়',
+    titleEn: 'Curated Bundles, Bigger Savings',
+    subtitleBn:
+      'সিরাত, বাংলা সাহিত্য ও আত্মউন্নয়নের নির্বাচিত বই একসাথে প্যাকেজে কিনে উপভোগ করুন ৳ ৮০ থেকে ৳ ২০০ পর্যন্ত নিশ্চিত ছাড়।',
+    subtitleEn:
+      'Pair Seerah, Bengali fiction, and focus classics in thoughtfully tied bundles and save up to ৳ 200 per set.',
+    imageUrl: ASSET_BUNDLE,
+    ctaLabelBn: 'প্যাকেজগুলো দেখুন',
+    ctaLabelEn: 'View Bundles',
+    ctaHref: '#packages',
+    secondaryLabelBn: 'জনপ্রিয় বই',
+    secondaryLabelEn: 'Popular Books',
+    secondaryHref: '#popular-books',
+    order: 1,
+    active: true,
+  },
+  {
+    id: 'slide-seerah-ebook',
+    titleBn: 'নতুন সংস্করণ ও ফ্রি ই-বুক কর্নার',
+    titleEn: 'New Releases & Free E-books',
+    subtitleBn:
+      'প্রি-অর্ডার করুন আমাদের নতুন মুদ্রিত বইসমূহ এবং তাৎক্ষণিকভাবে পড়ুন ও সংগ্রহ করুন মমমা প্রকাশনীর ফ্রি ই-বুক সংস্করণ।',
+    subtitleEn:
+      'Reserve our latest printed editions on pre-order and explore Momma Prokashoni’s free digital reading room.',
+    imageUrl: ASSET_COVER_SEERAH,
+    ctaLabelBn: 'নতুন প্রকাশিত বই',
+    ctaLabelEn: 'New Releases',
+    ctaHref: '#new-books',
+    secondaryLabelBn: 'ফ্রি ই-বুক পড়ুন',
+    secondaryLabelEn: 'Free E-books',
+    secondaryHref: '#popular-books',
+    order: 2,
+    active: true,
+  },
+];
 
 export const DEFAULT_SETTINGS: StoreSettings = {
   heroTitleBn: 'বইয়ের জগতে নতুন ভুবন',

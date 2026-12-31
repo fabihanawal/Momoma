@@ -167,6 +167,29 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["name", "folder", "dataUrl", "sizeBytes"]
+    },
+    "HeroSlide": {
+      "title": "HeroSlide",
+      "description": "Interactive homepage hero banner slide managed by admin.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "titleEn": { "type": "string", "maxLength": 180 },
+        "subtitleBn": { "type": "string", "maxLength": 400 },
+        "subtitleEn": { "type": "string", "maxLength": 400 },
+        "imageUrl": { "type": "string", "maxLength": 350000 },
+        "ctaLabelBn": { "type": "string", "maxLength": 60 },
+        "ctaLabelEn": { "type": "string", "maxLength": 60 },
+        "ctaHref": { "type": "string", "maxLength": 300 },
+        "secondaryLabelBn": { "type": "string", "maxLength": 60 },
+        "secondaryLabelEn": { "type": "string", "maxLength": 60 },
+        "secondaryHref": { "type": "string", "maxLength": 300 },
+        "order": { "type": "number" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "order", "active"]
     }
   },
   "firestore": {
@@ -201,6 +224,10 @@
     "/media/{mediaId}": {
       "schema": { "$ref": "#/entities/Media" },
       "description": "Optimized uploaded images; public read, admin create/delete."
+    },
+    "/heroSlides/{slideId}": {
+      "schema": { "$ref": "#/entities/HeroSlide" },
+      "description": "Homepage hero slideshow banners; public read, admin create/update/delete."
     }
   }
 }

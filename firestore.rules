@@ -215,6 +215,29 @@ service cloud.firestore {
         data.sizeBytes is number && data.sizeBytes >= 1 && data.sizeBytes <= 350000;
     }
 
+    function isValidHeroSlide(data) {
+      return data.keys().hasAll(['titleBn', 'order', 'active']) &&
+        data.keys().hasOnly([
+          'titleBn', 'titleEn', 'subtitleBn', 'subtitleEn', 'imageUrl',
+          'ctaLabelBn', 'ctaLabelEn', 'ctaHref',
+          'secondaryLabelBn', 'secondaryLabelEn', 'secondaryHref',
+          'order', 'active', 'createdAt', 'updatedAt'
+        ]) &&
+        data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 180 &&
+        isOptionalString(data, 'titleEn', 180) &&
+        isOptionalString(data, 'subtitleBn', 400) &&
+        isOptionalString(data, 'subtitleEn', 400) &&
+        isOptionalString(data, 'imageUrl', 350000) &&
+        isOptionalString(data, 'ctaLabelBn', 60) &&
+        isOptionalString(data, 'ctaLabelEn', 60) &&
+        isOptionalString(data, 'ctaHref', 300) &&
+        isOptionalString(data, 'secondaryLabelBn', 60) &&
+        isOptionalString(data, 'secondaryLabelEn', 60) &&
+        isOptionalString(data, 'secondaryHref', 300) &&
+        data.order is number && data.order >= 0 && data.order <= 1000 &&
+        data.active is bool;
+    }
+
     // ---- Admins Collection (Read-only from client) ----
     match /admins/{adminId} {
       allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
@@ -299,6 +322,18 @@ service cloud.firestore {
         incoming().createdAt == request.time;
       allow delete: if isValidId(mediaId) && isAdmin();
       allow update: if false;
+    }
+
+    // ---- Hero Slideshow (Public Read, Admin CRUD) ----
+    match /heroSlides/{slideId} {
+      allow get: if isValidId(slideId);
+      allow list: if true;
+      allow create: if isValidId(slideId) && isAdmin() && isValidHeroSlide(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(slideId) && isAdmin() && isValidHeroSlide(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
+      allow delete: if isValidId(slideId) && isAdmin();
     }
 
     // ---- Customer Profiles (Strict PII Isolation) ----

@@ -14,6 +14,7 @@ import {
   Settings as SettingsIcon,
   ShieldAlert,
   ShoppingBag,
+  SlidersHorizontal,
   Trash2,
   Upload,
   X,
@@ -35,6 +36,7 @@ import { uploadPdfToStorage, uploadPortalImage } from '../lib/mediaUpload';
 import { useStore } from '../context/StoreContext';
 import { BookCover } from '../components/BookCover';
 import { AccountingTab } from '../components/admin/AccountingTab';
+import { HeroSlidesTab } from '../components/admin/HeroSlidesTab';
 import { MediaTab } from '../components/admin/MediaTab';
 import { InvoiceModal } from '../components/admin/InvoiceModal';
 import { CATEGORIES, ORDER_STATUS_LABELS, formatNum, formatTaka } from '../lib/i18n';
@@ -57,6 +59,7 @@ import type {
 
 type AdminTab =
   | 'overview'
+  | 'slides'
   | 'accounting'
   | 'books'
   | 'packages'
@@ -117,6 +120,7 @@ export function AdminPage() {
     signInWithGoogle,
     books,
     packages,
+    heroSlides,
     settings,
     refreshCatalog,
     showToast,
@@ -662,6 +666,7 @@ export function AdminPage() {
         <div className="mb-6 flex gap-1.5 overflow-x-auto border-b border-[#E2E8F0] pb-2 no-scrollbar">
           {[
             { id: 'overview', icon: LayoutDashboard, bn: 'ওভারভিউ', en: 'Overview' },
+            { id: 'slides', icon: SlidersHorizontal, bn: 'স্লাইডশো', en: 'Slideshow' },
             { id: 'accounting', icon: Calculator, bn: 'হিসাব-নিকাশ', en: 'Accounting' },
             { id: 'books', icon: BookOpen, bn: 'বই সমূহ', en: 'Books' },
             { id: 'packages', icon: Package, bn: 'প্যাকেজ', en: 'Packages' },
@@ -756,6 +761,14 @@ export function AdminPage() {
                 </button>
                 <button
                   type="button"
+                  onClick={() => setTab('slides')}
+                  className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white px-4 py-2 text-[14px] font-semibold text-[#0B2239] hover:border-[#0A7B5C]"
+                >
+                  <SlidersHorizontal className="h-4 w-4 text-[#0A7B5C]" />
+                  <span>{lang === 'bn' ? 'স্লাইডশো সম্পাদনা' : 'Manage Slideshow'}</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setTab('media')}
                   className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E2E8F0] bg-white px-4 py-2 text-[14px] font-semibold text-[#0B2239] hover:border-[#0A7B5C]"
                 >
@@ -765,6 +778,16 @@ export function AdminPage() {
               </div>
             </div>
           </div>
+        )}
+
+        {/* Hero Slideshow Tab */}
+        {tab === 'slides' && (
+          <HeroSlidesTab
+            lang={lang}
+            slides={heroSlides}
+            onRefresh={refreshCatalog}
+            onToast={showToast}
+          />
         )}
 
         {/* Accounting Tab */}
