@@ -1,0 +1,6 @@
+{
+  "name": "মমমা প্রকাশনী — Momma Prokashoni",
+  "description": "Bilingual (Bangla & English) online bookstore, special book bundles, and e-book portal for Momma Prokashoni, Badalgachhi, Naogaon.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

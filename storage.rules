@@ -1,0 +1,52 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'tayebkjl@gmail.com';
+    }
+
+    // Public read, admin upload & delete for covers, packages, hero banners, and general media
+    match /covers/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+        request.resource.size < 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+      allow delete: if isAdmin();
+    }
+
+    match /packages/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+        request.resource.size < 5 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+      allow delete: if isAdmin();
+    }
+
+    match /hero/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+        request.resource.size < 8 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+      allow delete: if isAdmin();
+    }
+
+    match /ebooks/{allPaths=**} {
+      allow read: if true;
+      allow create, update: if isAdmin() &&
+        request.resource.size < 25 * 1024 * 1024 &&
+        request.resource.contentType == 'application/pdf';
+      allow delete: if isAdmin();
+    }
+
+    // Deny everything else by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

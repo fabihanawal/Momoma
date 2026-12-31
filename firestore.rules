@@ -1,0 +1,337 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Helpers ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email.lower() == 'tayebkjl@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isOptionalBool(data, field) {
+      return !(field in data) || data[field] is bool;
+    }
+
+    function isOptionalNumber(data, field) {
+      return !(field in data) || (data[field] is number && data[field] >= 0);
+    }
+
+    function isValidStringList(listVal, maxItems) {
+      return listVal is list && listVal.size() <= maxItems && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidBook(data) {
+      return data.keys().hasAll([
+          'titleBn', 'titleEn', 'authorBn', 'authorEn', 'category',
+          'price', 'originalPrice', 'status', 'bookType', 'sections', 'coverTheme'
+        ]) &&
+        data.keys().hasOnly([
+          'titleBn', 'titleEn', 'authorBn', 'authorEn', 'category', 'categoryBn', 'categoryEn',
+          'price', 'originalPrice', 'costPrice', 'stockQty', 'status', 'bookType', 'sections',
+          'coverUrl', 'coverTheme', 'pdfUrl', 'pages', 'editionBn', 'editionEn', 'isbn',
+          'descriptionBn', 'descriptionEn', 'featured', 'createdAt', 'updatedAt'
+        ]) &&
+        data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 200 &&
+        data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200 &&
+        data.authorBn is string && data.authorBn.size() >= 1 && data.authorBn.size() <= 140 &&
+        data.authorEn is string && data.authorEn.size() >= 1 && data.authorEn.size() <= 140 &&
+        data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+        isOptionalString(data, 'categoryBn', 100) &&
+        isOptionalString(data, 'categoryEn', 100) &&
+        data.price is number && data.price >= 0 && data.price <= 100000 &&
+        data.originalPrice is number && data.originalPrice >= 0 && data.originalPrice <= 100000 &&
+        isOptionalNumber(data, 'costPrice') &&
+        isOptionalNumber(data, 'stockQty') &&
+        data.status in ['in_stock', 'pre_order', 'coming_soon', 'free_ebook'] &&
+        data.bookType in ['hardcover', 'paperback', 'ebook'] &&
+        isValidStringList(data.sections, 8) &&
+        isOptionalString(data, 'coverUrl', 350000) &&
+        data.coverTheme in ['emerald', 'navy', 'amber', 'cream', 'teal', 'burgundy'] &&
+        isOptionalString(data, 'pdfUrl', 1000) &&
+        isOptionalNumber(data, 'pages') &&
+        isOptionalString(data, 'editionBn', 100) &&
+        isOptionalString(data, 'editionEn', 100) &&
+        isOptionalString(data, 'isbn', 40) &&
+        isOptionalString(data, 'descriptionBn', 3000) &&
+        isOptionalString(data, 'descriptionEn', 3000) &&
+        isOptionalBool(data, 'featured');
+    }
+
+    function isValidPackage(data) {
+      return data.keys().hasAll(['titleBn', 'titleEn', 'bookCount', 'bundlePrice', 'regularPrice', 'inStock']) &&
+        data.keys().hasOnly([
+          'titleBn', 'titleEn', 'subtitleBn', 'subtitleEn', 'bookCount',
+          'bundlePrice', 'regularPrice', 'coverUrl', 'includedTitlesBn',
+          'includedTitlesEn', 'inStock', 'createdAt', 'updatedAt'
+        ]) &&
+        data.titleBn is string && data.titleBn.size() >= 1 && data.titleBn.size() <= 200 &&
+        data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200 &&
+        isOptionalString(data, 'subtitleBn', 300) &&
+        isOptionalString(data, 'subtitleEn', 300) &&
+        data.bookCount is number && data.bookCount >= 1 && data.bookCount <= 50 &&
+        data.bundlePrice is number && data.bundlePrice >= 0 && data.bundlePrice <= 100000 &&
+        data.regularPrice is number && data.regularPrice >= 0 && data.regularPrice <= 100000 &&
+        isOptionalString(data, 'coverUrl', 350000) &&
+        (!('includedTitlesBn' in data) || isValidStringList(data.includedTitlesBn, 15)) &&
+        (!('includedTitlesEn' in data) || isValidStringList(data.includedTitlesEn, 15)) &&
+        data.inStock is bool;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'userId', 'customerName', 'customerPhone', 'address',
+          'deliveryZone', 'deliveryFee', 'subtotal', 'total', 'paymentMethod', 'status', 'items'
+        ]) &&
+        data.keys().hasOnly([
+          'orderNumber', 'userId', 'customerName', 'customerPhone', 'customerEmail',
+          'district', 'address', 'deliveryZone', 'deliveryFee', 'discount', 'subtotal', 'total',
+          'paymentMethod', 'paymentStatus', 'paidAmount', 'source', 'trxId', 'notes',
+          'status', 'saleDate', 'items', 'createdAt', 'updatedAt'
+        ]) &&
+        data.orderNumber is string && data.orderNumber.size() >= 4 && data.orderNumber.size() <= 40 && data.orderNumber.matches('^[A-Z0-9\\-]+$') &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 30 &&
+        isOptionalString(data, 'customerEmail', 160) &&
+        isOptionalString(data, 'district', 80) &&
+        data.address is string && data.address.size() >= 2 && data.address.size() <= 500 &&
+        data.deliveryZone in ['naogaon', 'outside', 'direct'] &&
+        data.deliveryFee is number && data.deliveryFee >= 0 && data.deliveryFee <= 5000 &&
+        isOptionalNumber(data, 'discount') &&
+        data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 500000 &&
+        data.total is number && data.total >= 0 && data.total <= 500000 &&
+        data.paymentMethod in ['cod', 'bkash', 'nagad', 'cash'] &&
+        (!('paymentStatus' in data) || data.paymentStatus in ['paid', 'due', 'partial']) &&
+        isOptionalNumber(data, 'paidAmount') &&
+        (!('source' in data) || data.source in ['online', 'manual']) &&
+        isOptionalString(data, 'trxId', 80) &&
+        isOptionalString(data, 'notes', 500) &&
+        isOptionalString(data, 'saleDate', 20) &&
+        data.status in ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'] &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 30 &&
+        data.items[0] is map;
+    }
+
+    function isValidExpense(data) {
+      return data.keys().hasAll(['title', 'category', 'amount', 'paymentMethod', 'expenseDate']) &&
+        data.keys().hasOnly(['title', 'category', 'amount', 'paymentMethod', 'expenseDate', 'notes', 'createdAt', 'updatedAt']) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.category in ['printing', 'courier', 'marketing', 'packaging', 'salary', 'other'] &&
+        data.amount is number && data.amount > 0 && data.amount <= 10000000 &&
+        data.paymentMethod in ['cash', 'bkash', 'nagad', 'bank'] &&
+        data.expenseDate is string && data.expenseDate.size() >= 8 && data.expenseDate.size() <= 20 &&
+        isOptionalString(data, 'notes', 500);
+    }
+
+    function isValidSettings(data) {
+      return data.keys().hasAll([
+          'heroTitleBn', 'heroTitleEn', 'heroSubtitleBn', 'heroSubtitleEn',
+          'deliveryFeeNaogaon', 'deliveryFeeOutside'
+        ]) &&
+        data.keys().hasOnly([
+          'heroTitleBn', 'heroTitleEn', 'heroSubtitleBn', 'heroSubtitleEn',
+          'noticeBarBn', 'noticeBarEn', 'noticeBarEnabled',
+          'deliveryFeeNaogaon', 'deliveryFeeOutside', 'bkashNumber', 'nagadNumber',
+          'heroImageUrl', 'addressBn', 'addressEn', 'phoneNumber', 'updatedAt'
+        ]) &&
+        data.heroTitleBn is string && data.heroTitleBn.size() <= 160 &&
+        data.heroTitleEn is string && data.heroTitleEn.size() <= 160 &&
+        data.heroSubtitleBn is string && data.heroSubtitleBn.size() <= 400 &&
+        data.heroSubtitleEn is string && data.heroSubtitleEn.size() <= 400 &&
+        isOptionalString(data, 'noticeBarBn', 240) &&
+        isOptionalString(data, 'noticeBarEn', 240) &&
+        isOptionalBool(data, 'noticeBarEnabled') &&
+        data.deliveryFeeNaogaon is number && data.deliveryFeeNaogaon >= 0 && data.deliveryFeeNaogaon <= 2000 &&
+        data.deliveryFeeOutside is number && data.deliveryFeeOutside >= 0 && data.deliveryFeeOutside <= 2000 &&
+        isOptionalString(data, 'bkashNumber', 30) &&
+        isOptionalString(data, 'nagadNumber', 30) &&
+        isOptionalString(data, 'heroImageUrl', 350000) &&
+        isOptionalString(data, 'addressBn', 200) &&
+        isOptionalString(data, 'addressEn', 200) &&
+        isOptionalString(data, 'phoneNumber', 30);
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'phone', 'address', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        data.email is string && data.email.size() <= 160 &&
+        isOptionalString(data, 'displayName', 120) &&
+        isOptionalString(data, 'phone', 30) &&
+        isOptionalString(data, 'address', 500) &&
+        data.role in ['customer', 'admin'];
+    }
+
+    function isValidWishlist(data) {
+      return data.keys().hasAll(['userId', 'bookId', 'bookTitleBn']) &&
+        data.keys().hasOnly(['userId', 'bookId', 'bookTitleBn', 'email', 'createdAt']) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.bookId is string && data.bookId.size() >= 1 && data.bookId.size() <= 128 &&
+        data.bookTitleBn is string && data.bookTitleBn.size() >= 1 && data.bookTitleBn.size() <= 200 &&
+        isOptionalString(data, 'email', 160);
+    }
+
+    function isValidMedia(data) {
+      return data.keys().hasAll(['name', 'folder', 'dataUrl', 'sizeBytes']) &&
+        data.keys().hasOnly(['name', 'folder', 'dataUrl', 'sizeBytes', 'createdAt']) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.folder in ['covers', 'packages', 'hero'] &&
+        data.dataUrl is string && data.dataUrl.size() >= 1 && data.dataUrl.size() <= 350000 &&
+        data.sizeBytes is number && data.sizeBytes >= 1 && data.sizeBytes <= 350000;
+    }
+
+    // ---- Admins Collection (Read-only from client) ----
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // ---- Books Catalog (Public Read, Admin Write) ----
+    match /books/{bookId} {
+      allow get: if isValidId(bookId);
+      allow list: if true;
+      allow create: if isValidId(bookId) && isAdmin() && isValidBook(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(bookId) && isAdmin() && isValidBook(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
+      allow delete: if isValidId(bookId) && isAdmin();
+    }
+
+    // ---- Special Packages (Public Read, Admin Write) ----
+    match /packages/{packageId} {
+      allow get: if isValidId(packageId);
+      allow list: if true;
+      allow create: if isValidId(packageId) && isAdmin() && isValidPackage(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(packageId) && isAdmin() && isValidPackage(incoming()) &&
+        incoming().updatedAt == request.time &&
+        (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt);
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    // ---- Storefront Settings (Public Read, Admin Write) ----
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if false;
+      allow create: if isValidId(settingId) && isAdmin() && isValidSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(settingId) && isAdmin() && isValidSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    // ---- Customer Orders & Manual Sales (PII Protected) ----
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(orderId) && isSignedIn() && isValidOrder(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        (isAdmin() || incoming().status == 'Pending');
+      allow update: if isValidId(orderId) && isValidOrder(incoming()) &&
+        isAdmin() &&
+        incoming().orderNumber == existing().orderNumber &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'paymentStatus', 'paidAmount', 'paymentMethod', 'trxId',
+          'notes', 'customerName', 'customerPhone', 'district', 'address',
+          'discount', 'total', 'updatedAt'
+        ]);
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    // ---- Expenses & Accounting Ledger (Admin Only) ----
+    match /expenses/{expenseId} {
+      allow get: if isValidId(expenseId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(expenseId) && isAdmin() && isValidExpense(incoming()) &&
+        incoming().createdAt == request.time && incoming().updatedAt == request.time;
+      allow update: if isValidId(expenseId) && isAdmin() && isValidExpense(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(expenseId) && isAdmin();
+    }
+
+    // ---- Media Library (Public Read, Admin Upload/Delete) ----
+    match /media/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if true;
+      allow create: if isValidId(mediaId) && isAdmin() && isValidMedia(incoming()) &&
+        incoming().createdAt == request.time;
+      allow delete: if isValidId(mediaId) && isAdmin();
+      allow update: if false;
+    }
+
+    // ---- Customer Profiles (Strict PII Isolation) ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isSignedIn() && isOwner(userId) &&
+        isValidUser(incoming(), userId) &&
+        incoming().role == 'customer' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isSignedIn() && isValidUser(incoming(), userId) && (
+        (isOwner(userId) &&
+          incoming().role == existing().role &&
+          incoming().uid == existing().uid &&
+          incoming().email == existing().email &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phone', 'address', 'updatedAt'])) ||
+        (isAdmin() && incoming().updatedAt == request.time)
+      );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // ---- Upcoming Book Notification Requests ----
+    match /wishlists/{wishlistId} {
+      allow get: if isValidId(wishlistId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(wishlistId) && isSignedIn() && isValidWishlist(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow delete: if isValidId(wishlistId) && (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow update: if false;
+    }
+  }
+}

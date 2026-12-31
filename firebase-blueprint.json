@@ -1,0 +1,206 @@
+{
+  "entities": {
+    "Book": {
+      "title": "Book",
+      "description": "A printed book or digital e-book published or sold by Momma Prokashoni.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "authorBn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "authorEn": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "categoryBn": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "categoryEn": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "price": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "stockQty": { "type": "number" },
+        "status": { "type": "string", "enum": ["in_stock", "pre_order", "coming_soon", "free_ebook"] },
+        "bookType": { "type": "string", "enum": ["hardcover", "paperback", "ebook"] },
+        "sections": { "type": "array" },
+        "coverUrl": { "type": "string", "maxLength": 350000 },
+        "coverTheme": { "type": "string", "enum": ["emerald", "navy", "amber", "cream", "teal", "burgundy"] },
+        "pdfUrl": { "type": "string", "maxLength": 1000 },
+        "pages": { "type": "number" },
+        "editionBn": { "type": "string", "maxLength": 100 },
+        "editionEn": { "type": "string", "maxLength": 100 },
+        "isbn": { "type": "string", "maxLength": 40 },
+        "descriptionBn": { "type": "string", "maxLength": 3000 },
+        "descriptionEn": { "type": "string", "maxLength": 3000 },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "authorBn", "authorEn", "category", "price", "originalPrice", "status", "bookType", "sections", "coverTheme"]
+    },
+    "Package": {
+      "title": "Package",
+      "description": "A special discounted book bundle containing multiple books.",
+      "type": "object",
+      "properties": {
+        "titleBn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "subtitleBn": { "type": "string", "maxLength": 300 },
+        "subtitleEn": { "type": "string", "maxLength": 300 },
+        "bookCount": { "type": "number" },
+        "bundlePrice": { "type": "number" },
+        "regularPrice": { "type": "number" },
+        "coverUrl": { "type": "string", "maxLength": 350000 },
+        "includedTitlesBn": { "type": "array" },
+        "includedTitlesEn": { "type": "array" },
+        "inStock": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["titleBn", "titleEn", "bookCount", "bundlePrice", "regularPrice", "inStock"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order or manual sale stored with owner userId for PII protection.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "customerPhone": { "type": "string", "minLength": 6, "maxLength": 30 },
+        "customerEmail": { "type": "string", "maxLength": 160 },
+        "district": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "minLength": 2, "maxLength": 500 },
+        "deliveryZone": { "type": "string", "enum": ["naogaon", "outside", "direct"] },
+        "deliveryFee": { "type": "number" },
+        "discount": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "total": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cod", "bkash", "nagad", "cash"] },
+        "paymentStatus": { "type": "string", "enum": ["paid", "due", "partial"] },
+        "paidAmount": { "type": "number" },
+        "source": { "type": "string", "enum": ["online", "manual"] },
+        "trxId": { "type": "string", "maxLength": 80 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled"] },
+        "saleDate": { "type": "string", "maxLength": 20 },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "userId", "customerName", "customerPhone", "address", "deliveryZone", "deliveryFee", "subtotal", "total", "paymentMethod", "status", "items"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Publishing, printing, courier, packaging, and operational expense entries managed by admin.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["printing", "courier", "marketing", "packaging", "salary", "other"] },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["cash", "bkash", "nagad", "bank"] },
+        "expenseDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "amount", "paymentMethod", "expenseDate"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Global storefront hero content, notice banner, contact info, and delivery charges.",
+      "type": "object",
+      "properties": {
+        "heroTitleBn": { "type": "string", "maxLength": 160 },
+        "heroTitleEn": { "type": "string", "maxLength": 160 },
+        "heroSubtitleBn": { "type": "string", "maxLength": 400 },
+        "heroSubtitleEn": { "type": "string", "maxLength": 400 },
+        "noticeBarBn": { "type": "string", "maxLength": 240 },
+        "noticeBarEn": { "type": "string", "maxLength": 240 },
+        "noticeBarEnabled": { "type": "boolean" },
+        "deliveryFeeNaogaon": { "type": "number" },
+        "deliveryFeeOutside": { "type": "number" },
+        "bkashNumber": { "type": "string", "maxLength": 30 },
+        "nagadNumber": { "type": "string", "maxLength": 30 },
+        "heroImageUrl": { "type": "string", "maxLength": 350000 },
+        "addressBn": { "type": "string", "maxLength": 200 },
+        "addressEn": { "type": "string", "maxLength": 200 },
+        "phoneNumber": { "type": "string", "maxLength": 30 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["heroTitleBn", "heroTitleEn", "heroSubtitleBn", "heroSubtitleEn", "deliveryFeeNaogaon", "deliveryFeeOutside"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer profile with strict PII owner/admin isolation.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "address": { "type": "string", "maxLength": 500 },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "WishlistItem": {
+      "title": "WishlistItem",
+      "description": "Notify-me request for upcoming books owned by a user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "bookId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "bookTitleBn": { "type": "string", "maxLength": 200 },
+        "email": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "bookId", "bookTitleBn"]
+    },
+    "Media": {
+      "title": "Media",
+      "description": "Optimized compressed images uploaded from the admin dashboard.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "folder": { "type": "string", "enum": ["covers", "packages", "hero"] },
+        "dataUrl": { "type": "string", "minLength": 1, "maxLength": 350000 },
+        "sizeBytes": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "folder", "dataUrl", "sizeBytes"]
+    }
+  },
+  "firestore": {
+    "/books/{bookId}": {
+      "schema": { "$ref": "#/entities/Book" },
+      "description": "Public catalog of books and e-books; admin-only writes."
+    },
+    "/packages/{packageId}": {
+      "schema": { "$ref": "#/entities/Package" },
+      "description": "Public catalog of special book bundles; admin-only writes."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders & manual sales containing PII; owner/admin reads, signed-in create, admin full edit/delete."
+    },
+    "/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Publishing and operational expense ledger; strictly admin-only read/write."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/Settings" },
+      "description": "Storefront hero settings, contact info, and delivery fees; public read, admin-only write."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Customer profile records; strictly owner or admin read/write."
+    },
+    "/wishlists/{wishlistId}": {
+      "schema": { "$ref": "#/entities/WishlistItem" },
+      "description": "Upcoming book notification requests; owner or admin access."
+    },
+    "/media/{mediaId}": {
+      "schema": { "$ref": "#/entities/Media" },
+      "description": "Optimized uploaded images; public read, admin create/delete."
+    }
+  }
+}
